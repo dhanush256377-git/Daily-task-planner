@@ -1,3 +1,9 @@
+
+// ==========================================
+// DAILY TASK PLANNER
+// ==========================================
+
+// Get HTML elements
 const taskInput = document.getElementById("taskInput");
 const taskDate = document.getElementById("taskDate");
 const taskTime = document.getElementById("taskTime");
@@ -5,32 +11,45 @@ const addTaskBtn = document.getElementById("addTaskBtn");
 const taskList = document.getElementById("taskList");
 const totalTasks = document.getElementById("totalTasks");
 const completedTasks = document.getElementById("completedTasks");
+const currentDate = document.getElementById("currentDate");
 
-// Display current date
-document.getElementById("currentDate").textContent =
-    new Date().toLocaleDateString("en-IN", {
-        weekday: "long",
-        year: "numeric",
-        month: "long",
-        day: "numeric"
-    });
+// ==========================================
+// DISPLAY CURRENT DATE
+// ==========================================
 
-// Set default task date to today
-const now = new Date();
+currentDate.textContent = new Date().toLocaleDateString("en-IN", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric"
+});
 
-taskDate.value =
-    `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+// Set today's date as default
+function setTodayDate() {
+    const now = new Date();
 
-// Load tasks from LocalStorage
+    taskDate.value =
+        `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+setTodayDate();
+
+// ==========================================
+// LOAD TASKS FROM LOCAL STORAGE
+// ==========================================
+
 let tasks = [];
 
 try {
-    tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+    const savedTasks = JSON.parse(localStorage.getItem("tasks"));
+
+    tasks = Array.isArray(savedTasks) ? savedTasks : [];
 } catch (error) {
+    console.error("Error loading tasks:", error);
     tasks = [];
 }
 
-// Add scheduling fields to existing saved tasks
+// Add missing scheduling properties to old tasks
 tasks = tasks.map(task => ({
     ...task,
     dueDate: task.dueDate || "",
@@ -41,21 +60,36 @@ tasks = tasks.map(task => ({
 let currentFilter = "all";
 let editingTaskId = null;
 
-// Save tasks
+// ==========================================
+// SAVE TASKS
+// ==========================================
+
 function saveTasks() {
-    localStorage.setItem("tasks", JSON.stringify(tasks));
+    try {
+        localStorage.setItem("tasks", JSON.stringify(tasks));
+        return true;
+    } catch (error) {
+        console.error("Error saving tasks:", error);
+        alert("Unable to save tasks. Check your browser storage.");
+        return false;
+    }
 }
 
-// Get task date and time
+// ==========================================
+// GET TASK DATE AND TIME
+// ==========================================
+
 function dueDateTime(task) {
     if (!task.dueDate || !task.dueTime) {
         return null;
     }
 
-    return new Date(`${task.dueDate}T${task.dueTime}`);
+    const date = new Date(`${task.dueDate}T${task.dueTime}`);
+
+    return isNaN(date.getTime()) ? null : date;
 }
 
-// Format task date and time
+// Format date and time
 function dueLabel(task) {
     if (!task.dueDate && !task.dueTime) {
         return "No scheduled date or time";
@@ -72,21 +106,26 @@ function dueLabel(task) {
     return dateText + (task.dueTime ? " • " + task.dueTime : "");
 }
 
-// Add task
+// ==========================================
+// ADD TASK
+// ==========================================
+
 function addTask() {
     const title = taskInput.value.trim();
 
     if (!title) {
         alert("Please enter a task!");
+        taskInput.focus();
         return;
     }
 
     if (editingTaskId !== null) {
+        alert("Please save or cancel the task you are editing first.");
         return;
     }
 
     const task = {
-        id: Date.now(),
+        id: Date.now() + Math.random(),
         title: title,
         completed: false,
         dueDate: taskDate.value,
@@ -96,20 +135,26 @@ function addTask() {
 
     tasks.push(task);
 
-    saveTasks();
+    if (!saveTasks()) {
+        tasks.pop();
+        return;
+    }
 
     taskInput.value = "";
     taskTime.value = "";
 
     renderTasks();
-
     askNotificationPermission();
 }
 
-// Display tasks
+// ==========================================
+// DISPLAY TASKS
+// ==========================================
+
 function renderTasks() {
     taskList.innerHTML = "";
 
+    // Filter tasks
     let filteredTasks = tasks.filter(task => {
         if (currentFilter === "pending") {
             return !task.completed;
@@ -122,7 +167,7 @@ function renderTasks() {
         return true;
     });
 
-    // Sort scheduled tasks by date and time
+    // Sort scheduled tasks
     filteredTasks.sort((a, b) => {
         const dateA = dueDateTime(a);
         const dateB = dueDateTime(b);
@@ -134,14 +179,17 @@ function renderTasks() {
         return dateA - dateB;
     });
 
+    // Empty message
     if (filteredTasks.length === 0) {
-        taskList.innerHTML = `
-            <li class="list-group-item empty-message">
-                No tasks available.
-            </li>
-        `;
+        const emptyMessage = document.createElement("li");
+
+        emptyMessage.className = "list-group-item empty-message";
+        emptyMessage.textContent = "No tasks available.";
+
+        taskList.appendChild(emptyMessage);
     }
 
+    // Display each task
     filteredTasks.forEach(task => {
         const li = document.createElement("li");
 
@@ -151,14 +199,19 @@ function renderTasks() {
             li.classList.add("completed");
         }
 
-        // Edit task
+        // ==================================
+        // EDIT TASK MODE
+        // ==================================
+
         if (editingTaskId === task.id) {
             const wrap = document.createElement("div");
             wrap.className = "task-details w-100";
 
             const titleInput = document.createElement("input");
+            titleInput.type = "text";
             titleInput.className = "form-control";
             titleInput.value = task.title;
+            titleInput.setAttribute("aria-label", "Edit task name");
 
             const dateInput = document.createElement("input");
             dateInput.type = "date";
@@ -173,28 +226,40 @@ function renderTasks() {
             const actions = document.createElement("div");
             actions.className = "task-actions";
 
+            // Save button
             const saveBtn = document.createElement("button");
+
             saveBtn.className = "btn btn-success btn-sm";
             saveBtn.textContent = "Save";
 
             saveBtn.onclick = () => {
-                if (!titleInput.value.trim()) {
+                const updatedTitle = titleInput.value.trim();
+
+                if (!updatedTitle) {
                     alert("Task cannot be empty!");
+                    titleInput.focus();
                     return;
                 }
 
-                task.title = titleInput.value.trim();
+                const oldTask = { ...task };
+
+                task.title = updatedTitle;
                 task.dueDate = dateInput.value;
                 task.dueTime = timeInput.value;
                 task.reminded = false;
 
-                editingTaskId = null;
+                if (!saveTasks()) {
+                    Object.assign(task, oldTask);
+                    return;
+                }
 
-                saveTasks();
+                editingTaskId = null;
                 renderTasks();
             };
 
+            // Cancel button
             const cancelBtn = document.createElement("button");
+
             cancelBtn.className = "btn btn-secondary btn-sm";
             cancelBtn.textContent = "Cancel";
 
@@ -207,19 +272,28 @@ function renderTasks() {
 
             wrap.append(titleInput, dateInput, timeInput, actions);
 
-            li.append(wrap);
+            li.appendChild(wrap);
+
         } else {
+
+            // ==================================
+            // NORMAL TASK DISPLAY
+            // ==================================
+
             const details = document.createElement("div");
             details.className = "task-details";
 
             const title = document.createElement("span");
+
             title.className = "task-title";
             title.textContent = task.title;
 
             const due = document.createElement("span");
+
             due.className = "task-due";
             due.textContent = "🕒 " + dueLabel(task);
 
+            // Check overdue tasks
             const dueAt = dueDateTime(task);
 
             if (!task.completed && dueAt && dueAt < new Date()) {
@@ -231,7 +305,7 @@ function renderTasks() {
             const actions = document.createElement("div");
             actions.className = "task-actions";
 
-            // Complete or undo
+            // Complete / Undo button
             const completeBtn = document.createElement("button");
 
             completeBtn.className = task.completed
@@ -244,8 +318,9 @@ function renderTasks() {
 
             completeBtn.onclick = () => toggleTask(task.id);
 
-            // Edit
+            // Edit button
             const editBtn = document.createElement("button");
+
             editBtn.className = "btn btn-primary btn-sm";
             editBtn.textContent = "Edit";
 
@@ -254,8 +329,9 @@ function renderTasks() {
                 renderTasks();
             };
 
-            // Delete
+            // Delete button
             const deleteBtn = document.createElement("button");
+
             deleteBtn.className = "btn btn-danger btn-sm";
             deleteBtn.textContent = "Delete";
 
@@ -269,47 +345,95 @@ function renderTasks() {
         taskList.appendChild(li);
     });
 
-    // Update statistics
+    // ==================================
+    // UPDATE TASK STATISTICS
+    // ==================================
+
     totalTasks.textContent = `Total: ${tasks.length}`;
 
     completedTasks.textContent =
         `Completed: ${tasks.filter(task => task.completed).length}`;
 }
 
-// Complete or undo task
-function toggleTask(id) {
-    tasks = tasks.map(task =>
-        task.id === id
-            ? { ...task, completed: !task.completed }
-            : task
-    );
+// ==========================================
+// COMPLETE OR UNDO TASK
+// ==========================================
 
-    saveTasks();
+function toggleTask(id) {
+    const task = tasks.find(task => task.id === id);
+
+    if (!task) return;
+
+    const oldCompleted = task.completed;
+    const oldReminded = task.reminded;
+
+    task.completed = !task.completed;
+
+    if (!task.completed) {
+        task.reminded = false;
+    }
+
+    if (!saveTasks()) {
+        task.completed = oldCompleted;
+        task.reminded = oldReminded;
+        return;
+    }
+
     renderTasks();
 }
 
-// Delete task
+// ==========================================
+// DELETE TASK
+// ==========================================
+
 function deleteTask(id) {
     if (!confirm("Are you sure you want to delete this task?")) {
         return;
     }
 
+    const oldTasks = [...tasks];
+
     tasks = tasks.filter(task => task.id !== id);
 
-    saveTasks();
+    if (!saveTasks()) {
+        tasks = oldTasks;
+        return;
+    }
+
     renderTasks();
 }
 
-// Ask browser for notification permission
+// ==========================================
+// BROWSER NOTIFICATION PERMISSION
+// ==========================================
+
 function askNotificationPermission() {
-    if ("Notification" in window && Notification.permission === "default") {
-        Notification.requestPermission();
+    if (!("Notification" in window)) {
+        console.log("Notifications are not supported.");
+        return;
+    }
+
+    if (!window.isSecureContext) {
+        console.log("Notifications require HTTPS or localhost.");
+        return;
+    }
+
+    if (Notification.permission === "default") {
+        Notification.requestPermission().catch(error => {
+            console.error("Notification permission error:", error);
+        });
     }
 }
 
-// Check task reminders
+// ==========================================
+// CHECK TASK REMINDERS
+// ==========================================
+
 function checkReminders() {
-    if (!("Notification" in window) || Notification.permission !== "granted") {
+    if (
+        !("Notification" in window) ||
+        Notification.permission !== "granted"
+    ) {
         return;
     }
 
@@ -319,13 +443,22 @@ function checkReminders() {
     tasks.forEach(task => {
         const due = dueDateTime(task);
 
-        if (!task.completed && due && due <= now && !task.reminded) {
-            new Notification("Daily Task Planner", {
-                body: "Task due: " + task.title
-            });
+        if (
+            !task.completed &&
+            due &&
+            due <= now &&
+            !task.reminded
+        ) {
+            try {
+                new Notification("Daily Task Planner", {
+                    body: "Task due: " + task.title
+                });
 
-            task.reminded = true;
-            changed = true;
+                task.reminded = true;
+                changed = true;
+            } catch (error) {
+                console.error("Unable to show notification:", error);
+            }
         }
     });
 
@@ -334,22 +467,30 @@ function checkReminders() {
     }
 }
 
-// Check reminders every 30 seconds while page is open
+// Check reminders every 30 seconds
 setInterval(checkReminders, 30000);
 
-// Add task button
+// ==========================================
+// ADD TASK BUTTON EVENT
+// ==========================================
+
 addTaskBtn.addEventListener("click", addTask);
 
-// Enter key to add task
+// Add task using Enter key
 taskInput.addEventListener("keydown", event => {
     if (event.key === "Enter") {
         addTask();
     }
 });
 
-// Task filters
+// ==========================================
+// TASK FILTERS
+// ==========================================
+
 document.querySelectorAll(".filter-btn").forEach(button => {
+
     button.addEventListener("click", () => {
+
         currentFilter = button.dataset.filter;
 
         document.querySelectorAll(".filter-btn").forEach(btn => {
@@ -362,8 +503,12 @@ document.querySelectorAll(".filter-btn").forEach(button => {
 
         renderTasks();
     });
+
 });
 
-// Initial display
+// ==========================================
+// INITIAL DISPLAY
+// ==========================================
+
 renderTasks();
 checkReminders();
