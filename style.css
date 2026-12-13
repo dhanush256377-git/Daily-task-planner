@@ -1,16 +1,15 @@
-
 body {
     background-color: #f4f6f9;
     font-family: Arial, sans-serif;
 }
 
 .task-container {
-    background-color: white;
+    background: white;
     max-width: 750px;
     margin: auto;
     padding: 30px;
     border-radius: 12px;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, .08);
 }
 
 h1 {
@@ -62,8 +61,61 @@ h1 {
     color: gray;
 }
 
-@media (max-width: 576px) {
+/* Task date and time scheduling */
 
+.task-entry {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.task-entry #taskInput,
+.task-entry #addTaskBtn,
+.task-entry .schedule-hint {
+    grid-column: 1 / -1;
+}
+
+.schedule-fields {
+    display: grid;
+    grid-template-columns: auto 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+}
+
+.schedule-fields .form-label {
+    margin: 0;
+    font-size: .9rem;
+    color: #526174;
+}
+
+.schedule-hint {
+    margin: 0;
+    color: #6b7280;
+    font-size: .85rem;
+}
+
+.task-details {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.task-due {
+    color: #64748b;
+    font-size: .85rem;
+}
+
+.task-due.overdue {
+    color: #dc2626;
+    font-weight: 600;
+}
+
+.task-item .task-title {
+    font-weight: 600;
+}
+
+@media (max-width: 576px) {
     .task-container {
         padding: 18px;
     }
@@ -77,4 +129,14 @@ h1 {
         width: 100%;
     }
 
+    .schedule-fields {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .schedule-fields .form-label {
+        margin-top: 4px;
+    }
+    .body{
+        background-color: #2563eb;
+    }
 }
