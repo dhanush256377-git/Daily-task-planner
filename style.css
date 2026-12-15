@@ -404,4 +404,7 @@ h1 {
         font-size: 12px;
         padding: 18px 10px;
     }
+    body {
+    background: red !important;
+}
 }
