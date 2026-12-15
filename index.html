@@ -5,11 +5,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+    <!-- Prevent browser caching -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+
+    <!-- Website Information -->
     <title>Daily Task Planner | Dhanush T</title>
 
     <meta name="description" content="Organize your daily tasks, manage your schedule, and track your productivity with the Daily Task Planner.">
 
     <meta name="author" content="Dhanush T">
+
+    <meta name="theme-color" content="#1e3a8a">
 
     <!-- Bootstrap CSS -->
     <link
@@ -17,8 +25,9 @@
         rel="stylesheet"
     >
 
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="style.css">
+    <!-- Custom CSS - Change version after updates -->
+    <link rel="stylesheet" href="style.css?v=3.0">
+
 </head>
 
 <body>
@@ -173,8 +182,44 @@
         src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
     </script>
 
-    <!-- Custom JavaScript -->
-    <script src="script.js"></script>
+    <!-- Custom JavaScript - Change version after updates -->
+    <script src="script.js?v=3.0"></script>
+
+    <!-- Automatic Website Update Detection -->
+    <script>
+        let currentVersion = "3.0";
+
+        async function checkWebsiteUpdate() {
+            try {
+                const response = await fetch(
+                    window.location.pathname + "?updateCheck=" + Date.now(),
+                    {
+                        method: "GET",
+                        cache: "no-store"
+                    }
+                );
+
+                if (!response.ok) return;
+
+                const html = await response.text();
+
+                const versionMatch = html.match(
+                    /currentVersion\s*=\s*["']([^"']+)["']/
+                );
+
+                if (versionMatch && versionMatch[1] !== currentVersion) {
+                    alert("A new version of Daily Task Planner is available. The page will refresh.");
+                    window.location.reload();
+                }
+
+            } catch (error) {
+                console.log("Update check failed:", error);
+            }
+        }
+
+        // Check for updates every 60 seconds
+        setInterval(checkWebsiteUpdate, 60000);
+    </script>
 
 </body>
 </html>
