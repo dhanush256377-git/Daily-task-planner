@@ -4,222 +4,313 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="description" content="Organize tasks, schedule your day and improve your productivity.">
+    <title>Daily Task Planner</title>
 
-    <!-- Prevent browser caching -->
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
-
-    <!-- Website Information -->
-    <title>Daily Task Planner | Dhanush T</title>
-
-    <meta name="description" content="Organize your daily tasks, manage your schedule, and track your productivity with the Daily Task Planner.">
-
-    <meta name="author" content="Dhanush T">
-
-    <meta name="theme-color" content="#1e3a8a">
-
-    <!-- Bootstrap CSS -->
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet"
-    >
-
-    <!-- Custom CSS - Change version after updates -->
-    <link rel="stylesheet" href="style.css?v=4.0">
-
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=5.0">
 </head>
-
 <body>
 
-    <!-- Main Container -->
-    <div class="container py-5">
+<div class="app-shell">
+    <aside class="sidebar">
+        <a class="brand" href="#dashboard">
+            <span class="brand-icon">✓</span>
+            <span>TaskFlow</span>
+        </a>
 
-        <div class="task-container">
+        <p class="nav-caption">WORKSPACE</p>
+        <nav class="side-nav">
+            <a href="#dashboard" class="nav-link active" data-section="dashboard">▦ <span>Dashboard</span></a>
+            <a href="#tasks" class="nav-link" data-section="tasks">☷ <span>My Tasks</span></a>
+            <a href="#calendar" class="nav-link" data-section="calendar">▦ <span>Calendar</span></a>
+            <a href="#focus" class="nav-link" data-section="focus">◷ <span>Focus Timer</span></a>
+            <a href="#analytics" class="nav-link" data-section="analytics">▥ <span>Analytics</span></a>
+        </nav>
 
-            <!-- Header -->
-            <div class="text-center mb-4">
+        <div class="sidebar-bottom">
+            <p class="nav-caption">PREFERENCES</p>
+            <button class="nav-link" id="themeBtn" type="button">◐ <span>Toggle dark mode</span></button>
+            <button class="nav-link" id="backupBtn" type="button">⇩ <span>Backup & restore</span></button>
+            <div class="sidebar-note">
+                <strong>Stay productive!</strong>
+                <p>Small steps every day lead to big results.</p>
+            </div>
+        </div>
+    </aside>
 
-                <h1>Daily Task Planner</h1>
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <div class="eyebrow">YOUR PRODUCTIVITY SPACE</div>
+                <h1 id="pageTitle">Dashboard</h1>
+                <p id="currentDate" class="muted mb-0"></p>
+            </div>
+            <div class="topbar-actions">
+                <button class="icon-btn" id="headerThemeBtn" title="Toggle theme">◐</button>
+                <button class="btn btn-primary" id="quickAddBtn">+ Add task</button>
+            </div>
+        </header>
 
-                <p class="text-muted">
-                    Organize your day, one task at a time.
-                </p>
-
-                <h5 id="currentDate"></h5>
-
+        <!-- DASHBOARD -->
+        <section id="dashboard" class="app-section">
+            <div class="welcome-banner">
+                <div>
+                    <span class="eyebrow light">MAKE TODAY COUNT</span>
+                    <h2 id="greeting">Welcome back!</h2>
+                    <p>Plan your day, focus on what matters and make progress.</p>
+                </div>
+                <div class="welcome-date" id="bannerDate"></div>
             </div>
 
-            <!-- Task Entry -->
-            <div class="task-entry mb-4">
+            <div class="stats-grid">
+                <article class="stat-card">
+                    <span class="stat-icon blue">☷</span>
+                    <p>Total tasks</p>
+                    <h2 id="statTotal">0</h2>
+                    <small>All your tasks</small>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-icon orange">◷</span>
+                    <p>Pending</p>
+                    <h2 id="statPending">0</h2>
+                    <small>Tasks to complete</small>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-icon green">✓</span>
+                    <p>Completed</p>
+                    <h2 id="statCompleted">0</h2>
+                    <small>Tasks finished</small>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-icon red">!</span>
+                    <p>Overdue</p>
+                    <h2 id="statOverdue">0</h2>
+                    <small>Past due tasks</small>
+                </article>
+            </div>
 
-                <label for="taskInput" class="form-label">
-                    Task Name
-                </label>
-
-                <input
-                    type="text"
-                    id="taskInput"
-                    class="form-control"
-                    placeholder="Enter your task..."
-                    aria-label="Task name"
-                >
-
-                <!-- Date and Time -->
-                <div class="schedule-fields mt-3">
-
-                    <div>
-                        <label class="form-label" for="taskDate">
-                            Date
-                        </label>
-
-                        <input
-                            type="date"
-                            id="taskDate"
-                            class="form-control"
-                        >
+            <div class="content-grid">
+                <article class="panel">
+                    <div class="panel-heading">
+                        <div><h3>Today's progress</h3><p>How much have you completed?</p></div>
+                        <strong id="progressPercent">0%</strong>
                     </div>
-
-                    <div>
-                        <label class="form-label" for="taskTime">
-                            Time
-                        </label>
-
-                        <input
-                            type="time"
-                            id="taskTime"
-                            class="form-control"
-                        >
+                    <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+                    <div class="progress-labels">
+                        <span id="progressCompleted">0 completed</span>
+                        <span id="progressRemaining">0 remaining</span>
                     </div>
+                </article>
 
+                <article class="panel">
+                    <div class="panel-heading">
+                        <div><h3>Quick overview</h3><p>Your daily task summary</p></div>
+                    </div>
+                    <div class="overview-row"><span>High priority</span><strong id="highCount">0</strong></div>
+                    <div class="overview-row"><span>Due today</span><strong id="todayCount">0</strong></div>
+                    <div class="overview-row"><span>Upcoming</span><strong id="upcomingCount">0</strong></div>
+                </article>
+            </div>
+
+            <article class="panel">
+                <div class="panel-heading">
+                    <div><h3>Today's tasks</h3><p>Your schedule for today</p></div>
+                    <button class="text-btn" data-go="tasks">View all →</button>
+                </div>
+                <div id="todayTasks" class="task-list"></div>
+            </article>
+        </section>
+
+        <!-- TASKS -->
+        <section id="tasks" class="app-section hidden">
+            <div class="section-toolbar">
+                <div>
+                    <h2>Manage your tasks</h2>
+                    <p class="muted">Create, organize and complete your tasks.</p>
+                </div>
+                <button class="btn btn-primary" id="addTaskOpenBtn">+ New task</button>
+            </div>
+
+            <article class="panel task-form-panel" id="taskFormPanel">
+                <div class="panel-heading">
+                    <div><h3 id="formHeading">Create a task</h3><p>Add details to organize your work.</p></div>
+                    <button class="icon-btn" id="closeFormBtn" type="button">✕</button>
                 </div>
 
-                <!-- Add Task Button -->
-                <button
-                    class="btn btn-primary mt-3"
-                    id="addTaskBtn"
-                    type="button"
-                >
-                    + Add Task
-                </button>
+                <form id="taskForm">
+                    <input type="hidden" id="editingId">
+                    <div class="form-grid">
+                        <div class="field full">
+                            <label for="taskInput">Task name *</label>
+                            <input id="taskInput" class="form-control" maxlength="150" placeholder="What do you need to do?" required>
+                        </div>
+                        <div class="field">
+                            <label for="taskDate">Due date</label>
+                            <input type="date" id="taskDate" class="form-control">
+                        </div>
+                        <div class="field">
+                            <label for="taskTime">Due time</label>
+                            <input type="time" id="taskTime" class="form-control">
+                        </div>
+                        <div class="field">
+                            <label for="taskPriority">Priority</label>
+                            <select id="taskPriority" class="form-select">
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="taskCategory">Category</label>
+                            <select id="taskCategory" class="form-select">
+                                <option>Personal</option>
+                                <option>Study</option>
+                                <option>Work</option>
+                                <option>Health</option>
+                                <option>Shopping</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="taskRecurrence">Repeat</label>
+                            <select id="taskRecurrence" class="form-select">
+                                <option value="none">Does not repeat</option>
+                                <option value="daily">Daily</option>
+                                <option value="weekly">Weekly</option>
+                                <option value="monthly">Monthly</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="taskReminder">Reminder</label>
+                            <select id="taskReminder" class="form-select">
+                                <option value="0">At due time</option>
+                                <option value="5">5 minutes before</option>
+                                <option value="15">15 minutes before</option>
+                                <option value="30">30 minutes before</option>
+                                <option value="60">1 hour before</option>
+                            </select>
+                        </div>
+                        <div class="field full">
+                            <label for="subtasksInput">Subtasks (one per line)</label>
+                            <textarea id="subtasksInput" class="form-control" rows="3" placeholder="Read chapter 1&#10;Complete exercises&#10;Review notes"></textarea>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button class="btn btn-primary" type="submit" id="saveTaskBtn">Save task</button>
+                        <button class="btn btn-light" type="button" id="cancelFormBtn">Cancel</button>
+                    </div>
+                </form>
+            </article>
 
-                <p class="schedule-hint mt-2">
-                    Choose a date and time to schedule a task reminder.
-                </p>
+            <article class="panel">
+                <div class="task-toolbar">
+                    <input type="search" id="searchTasks" class="form-control search-input" placeholder="Search tasks...">
+                    <select id="categoryFilter" class="form-select compact-select">
+                        <option value="all">All categories</option>
+                        <option>Personal</option><option>Study</option><option>Work</option>
+                        <option>Health</option><option>Shopping</option><option>Other</option>
+                    </select>
+                    <select id="priorityFilter" class="form-select compact-select">
+                        <option value="all">All priorities</option>
+                        <option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+                    </select>
+                    <select id="statusFilter" class="form-select compact-select">
+                        <option value="all">All tasks</option>
+                        <option value="pending">Pending</option>
+                        <option value="completed">Completed</option>
+                    </select>
+                </div>
+                <div class="filter-tabs">
+                    <button class="filter-btn active" data-filter="all">All</button>
+                    <button class="filter-btn" data-filter="today">Today</button>
+                    <button class="filter-btn" data-filter="pending">Pending</button>
+                    <button class="filter-btn" data-filter="completed">Completed</button>
+                </div>
+                <div id="taskList" class="task-list"></div>
+            </article>
+        </section>
 
+        <!-- CALENDAR -->
+        <section id="calendar" class="app-section hidden">
+            <div class="section-toolbar">
+                <div><h2>Calendar</h2><p class="muted">See your tasks by date.</p></div>
+                <button class="btn btn-primary" id="calendarAddBtn">+ Add task</button>
             </div>
+            <article class="panel">
+                <div class="calendar-header">
+                    <button class="icon-btn" id="prevMonth">‹</button>
+                    <h3 id="calendarMonth"></h3>
+                    <button class="icon-btn" id="nextMonth">›</button>
+                    <button class="btn btn-light btn-sm" id="todayMonth">Today</button>
+                </div>
+                <div class="calendar-grid" id="calendarGrid"></div>
+            </article>
+            <article class="panel">
+                <div class="panel-heading"><div><h3 id="selectedDateTitle">Selected date</h3><p>Tasks scheduled for this day</p></div></div>
+                <div id="selectedDateTasks" class="task-list"></div>
+            </article>
+        </section>
 
-            <!-- Task Filters -->
-            <div class="filter-buttons mb-3">
+        <!-- FOCUS -->
+        <section id="focus" class="app-section hidden">
+            <div class="section-toolbar"><div><h2>Focus timer</h2><p class="muted">Work with focus. Take breaks. Repeat.</p></div></div>
+            <article class="panel focus-panel">
+                <span class="focus-label" id="focusModeLabel">FOCUS SESSION</span>
+                <div class="timer-display" id="timerDisplay">25:00</div>
+                <p class="muted" id="timerStatus">Ready when you are.</p>
+                <div class="timer-presets">
+                    <button class="preset-btn active" data-minutes="25" data-mode="Focus">Focus · 25 min</button>
+                    <button class="preset-btn" data-minutes="5" data-mode="Short break">Short break · 5 min</button>
+                    <button class="preset-btn" data-minutes="15" data-mode="Long break">Long break · 15 min</button>
+                </div>
+                <div class="timer-actions">
+                    <button class="btn btn-primary" id="startTimer">Start</button>
+                    <button class="btn btn-light" id="resetTimer">Reset</button>
+                </div>
+                <p class="focus-total">Completed focus sessions: <strong id="focusSessions">0</strong></p>
+            </article>
+        </section>
 
-                <button
-                    class="btn btn-primary filter-btn active"
-                    data-filter="all"
-                    type="button"
-                >
-                    All
-                </button>
-
-                <button
-                    class="btn btn-outline-primary filter-btn"
-                    data-filter="pending"
-                    type="button"
-                >
-                    Pending
-                </button>
-
-                <button
-                    class="btn btn-outline-primary filter-btn"
-                    data-filter="completed"
-                    type="button"
-                >
-                    Completed
-                </button>
-
+        <!-- ANALYTICS -->
+        <section id="analytics" class="app-section hidden">
+            <div class="section-toolbar"><div><h2>Analytics</h2><p class="muted">Understand your productivity.</p></div></div>
+            <div class="stats-grid">
+                <article class="stat-card"><p>Completion rate</p><h2 id="analyticsRate">0%</h2><small>All tasks</small></article>
+                <article class="stat-card"><p>Completed tasks</p><h2 id="analyticsCompleted">0</h2><small>Finished tasks</small></article>
+                <article class="stat-card"><p>Pending tasks</p><h2 id="analyticsPending">0</h2><small>Still to do</small></article>
+                <article class="stat-card"><p>Focus sessions</p><h2 id="analyticsFocus">0</h2><small>Pomodoro sessions</small></article>
             </div>
-
-            <!-- Task Statistics -->
-            <div class="d-flex justify-content-between mb-3">
-
-                <span id="totalTasks">
-                    Total: 0
-                </span>
-
-                <span id="completedTasks">
-                    Completed: 0
-                </span>
-
+            <div class="content-grid">
+                <article class="panel">
+                    <div class="panel-heading"><div><h3>Completion overview</h3><p>Completed vs pending</p></div></div>
+                    <div class="analytics-bar"><span id="completedBar"></span></div>
+                    <div class="progress-labels"><span>Completed</span><strong id="completedBarText">0%</strong></div>
+                    <div class="analytics-bar pending-track"><span id="pendingBar"></span></div>
+                    <div class="progress-labels"><span>Pending</span><strong id="pendingBarText">0%</strong></div>
+                </article>
+                <article class="panel">
+                    <div class="panel-heading"><div><h3>Tasks by category</h3><p>Where your time goes</p></div></div>
+                    <div id="categoryAnalytics"></div>
+                </article>
             </div>
+            <article class="panel">
+                <div class="panel-heading"><div><h3>Last 7 days</h3><p>Tasks completed by day</p></div></div>
+                <div id="weeklyAnalytics" class="weekly-chart"></div>
+            </article>
+        </section>
 
-            <!-- Task List -->
-            <ul id="taskList" class="list-group"></ul>
+        <footer class="app-footer">
+            © <span id="copyrightYear"></span> Dhanush T. All Rights Reserved.
+        </footer>
+    </main>
+</div>
 
-        </div>
+<input type="file" id="restoreFile" accept=".json,application/json" hidden>
 
-    </div>
+<div id="toast" class="toast-message" role="status"></div>
 
-    <!-- Copyright Footer -->
-    <footer class="copyright-footer">
-
-        <p>
-            &copy; <span id="copyrightYear"></span> Dhanush T. All Rights Reserved.
-        </p>
-
-        <p>
-            Daily Task Planner | Designed &amp; Developed by Dhanush T
-        </p>
-
-    </footer>
-
-    <!-- Automatic Copyright Year -->
-    <script>
-        document.getElementById("copyrightYear").textContent =
-            new Date().getFullYear();
-    </script>
-
-    <!-- Bootstrap JavaScript -->
-    <script
-        src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
-    </script>
-
-    <!-- Custom JavaScript - Change version after updates -->
-    <script src="script.js?v=4.0"></script>
-
-    <!-- Automatic Website Update Detection -->
-    <script>
-        let currentVersion = "3.0";
-
-        async function checkWebsiteUpdate() {
-            try {
-                const response = await fetch(
-                    window.location.pathname + "?updateCheck=" + Date.now(),
-                    {
-                        method: "GET",
-                        cache: "no-store"
-                    }
-                );
-
-                if (!response.ok) return;
-
-                const html = await response.text();
-
-                const versionMatch = html.match(
-                    /currentVersion\s*=\s*["']([^"']+)["']/
-                );
-
-                if (versionMatch && versionMatch[1] !== currentVersion) {
-                    alert("A new version of Daily Task Planner is available. The page will refresh.");
-                    window.location.reload();
-                }
-
-            } catch (error) {
-                console.log("Update check failed:", error);
-            }
-        }
-
-        // Check for updates every 60 seconds
-        setInterval(checkWebsiteUpdate, 60000);
-    </script>
-
+<script src="script.js?v=5.0"></script>
 </body>
 </html>
