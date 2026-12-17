@@ -35,6 +35,7 @@ function parseDate(value) {
     if (!value) return null;
     const parts = value.split("-").map(Number);
     if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+
     const date = new Date(parts[0], parts[1] - 1, parts[2]);
     return Number.isNaN(date.getTime()) ? null : date;
 }
@@ -42,6 +43,7 @@ function parseDate(value) {
 function addDays(value, amount) {
     const date = parseDate(value);
     if (!date) return "";
+
     date.setDate(date.getDate() + amount);
     return dateKey(date);
 }
@@ -66,12 +68,14 @@ function addMonths(value, amount) {
 
 function dueDateTime(task) {
     if (!task.dueDate || !task.dueTime) return null;
+
     const date = new Date(`${task.dueDate}T${task.dueTime}`);
     return Number.isNaN(date.getTime()) ? null : date;
 }
 
 function formatDate(value) {
     const date = parseDate(value);
+
     return date
         ? date.toLocaleDateString("en-IN", {
             day: "numeric",
@@ -83,6 +87,7 @@ function formatDate(value) {
 
 function formatDue(task) {
     if (!task.dueDate && !task.dueTime) return "No schedule";
+
     return `${formatDate(task.dueDate)}${task.dueTime ? " · " + task.dueTime : ""}`;
 }
 
@@ -107,12 +112,19 @@ function normalizeTask(task) {
         dueDate: task.dueDate || "",
         dueTime: task.dueTime || "",
         reminded: Boolean(task.reminded),
+
         priority: ["high", "medium", "low"].includes(task.priority)
-            ? task.priority : "medium",
+            ? task.priority
+            : "medium",
+
         category: task.category || "Personal",
+
         recurrence: ["daily", "weekly", "monthly"].includes(task.recurrence)
-            ? task.recurrence : "none",
+            ? task.recurrence
+            : "none",
+
         reminderMinutes: Number(task.reminderMinutes) || 0,
+
         subtasks: Array.isArray(task.subtasks)
             ? task.subtasks.map(item => ({
                 id: item.id ?? (Date.now() + Math.random()),
@@ -125,9 +137,11 @@ function normalizeTask(task) {
 
 try {
     const savedTasks = JSON.parse(localStorage.getItem("tasks"));
+
     tasks = Array.isArray(savedTasks)
         ? savedTasks.map(normalizeTask)
         : [];
+
 } catch (error) {
     console.error("Could not load saved tasks:", error);
     tasks = [];
@@ -137,6 +151,7 @@ function saveTasks() {
     try {
         localStorage.setItem("tasks", JSON.stringify(tasks));
         return true;
+
     } catch (error) {
         console.error("Could not save tasks:", error);
         showToast("Unable to save tasks. Check browser storage.");
@@ -144,17 +159,19 @@ function saveTasks() {
     }
 }
 
-// Save migrated task properties without changing the existing key.
+// Preserve the existing storage key and migrate old task properties.
 saveTasks();
 
 /* ---------- GENERAL UI ---------- */
 
 function showToast(message) {
     const toast = $("toast");
+
     toast.textContent = message;
     toast.classList.add("show");
 
     clearTimeout(toastTimeout);
+
     toastTimeout = setTimeout(() => {
         toast.classList.remove("show");
     }, 2600);
@@ -162,7 +179,11 @@ function showToast(message) {
 
 function showSection(sectionId) {
     const validSections = [
-        "dashboard", "tasks", "calendar", "focus", "analytics"
+        "dashboard",
+        "tasks",
+        "calendar",
+        "focus",
+        "analytics"
     ];
 
     if (!validSections.includes(sectionId)) return;
@@ -187,6 +208,7 @@ function showSection(sectionId) {
     };
 
     $("pageTitle").textContent = titles[sectionId];
+
     history.replaceState(null, "", `#${sectionId}`);
 
     if (sectionId === "calendar") renderCalendar();
@@ -225,6 +247,7 @@ function updateDateHeader() {
     });
 
     const hour = now.getHours();
+
     $("greeting").textContent =
         hour < 12 ? "Good morning!" :
         hour < 17 ? "Good afternoon!" :
@@ -246,23 +269,31 @@ function openTaskForm(task = null) {
     if (task) {
         $("formHeading").textContent = "Edit task";
         $("editingId").value = String(task.id);
+
         taskInput.value = task.title;
         taskDate.value = task.dueDate;
         taskTime.value = task.dueTime;
+
         $("taskPriority").value = task.priority;
         $("taskCategory").value = task.category;
         $("taskRecurrence").value = task.recurrence;
         $("taskReminder").value = String(task.reminderMinutes);
+
         $("subtasksInput").value = task.subtasks
-            .map(item => item.title).join("\n");
+            .map(item => item.title)
+            .join("\n");
+
         $("saveTaskBtn").textContent = "Update task";
+
     } else {
         $("formHeading").textContent = "Create a task";
+
         $("taskDate").value = dateKey(new Date());
         $("taskPriority").value = "medium";
         $("taskCategory").value = "Personal";
         $("taskRecurrence").value = "none";
         $("taskReminder").value = "0";
+
         $("saveTaskBtn").textContent = "Save task";
     }
 
@@ -281,15 +312,18 @@ function closeTaskForm() {
 }
 
 $("addTaskOpenBtn").addEventListener("click", () => openTaskForm());
+
 $("quickAddBtn").addEventListener("click", () => {
     showSection("tasks");
     openTaskForm();
 });
+
 $("calendarAddBtn").addEventListener("click", () => {
     showSection("tasks");
     openTaskForm();
     taskDate.value = selectedDate;
 });
+
 $("closeFormBtn").addEventListener("click", closeTaskForm);
 $("cancelFormBtn").addEventListener("click", closeTaskForm);
 
@@ -297,6 +331,7 @@ $("taskForm").addEventListener("submit", event => {
     event.preventDefault();
 
     const title = taskInput.value.trim();
+
     if (!title) {
         showToast("Please enter a task name.");
         taskInput.focus();
@@ -304,6 +339,7 @@ $("taskForm").addEventListener("submit", event => {
     }
 
     const editingId = $("editingId").value;
+
     const oldTask = editingId
         ? tasks.find(task => String(task.id) === editingId)
         : null;
@@ -338,18 +374,20 @@ $("taskForm").addEventListener("submit", event => {
 
     const previousTasks = tasks.map(task => ({
         ...task,
-        subtasks: [...task.subtasks]
+        subtasks: task.subtasks.map(item => ({ ...item }))
     }));
 
     if (oldTask) {
         Object.assign(oldTask, taskData);
         showToast("Task updated successfully.");
+
     } else {
         tasks.push({
             id: Date.now() + Math.random(),
             ...taskData,
             completed: false
         });
+
         showToast("Task added successfully.");
     }
 
@@ -372,7 +410,11 @@ function isOverdue(task) {
 
 function taskCardHTML(task) {
     const totalSubtasks = task.subtasks.length;
-    const doneSubtasks = task.subtasks.filter(item => item.completed).length;
+
+    const doneSubtasks = task.subtasks.filter(
+        item => item.completed
+    ).length;
+
     const percent = totalSubtasks
         ? Math.round(doneSubtasks / totalSubtasks * 100)
         : 0;
@@ -382,15 +424,18 @@ function taskCardHTML(task) {
             <div class="task-meta">
                 <strong>Checklist: ${doneSubtasks}/${totalSubtasks}</strong>
             </div>
+
             <div class="subtask-progress">
                 <span style="width:${percent}%"></span>
             </div>
+
             ${task.subtasks.map(item => `
                 <label class="subtask-line">
                     <input type="checkbox"
                         data-subtask="${escapeHTML(task.id)}"
                         data-item="${escapeHTML(item.id)}"
                         ${item.completed ? "checked" : ""}>
+
                     <span>${escapeHTML(item.title)}</span>
                 </label>
             `).join("")}
@@ -403,42 +448,63 @@ function taskCardHTML(task) {
 
     return `
         <article class="task-card ${task.completed ? "completed" : ""}">
+
             <div class="task-main">
-                <input class="task-check" type="checkbox"
+
+                <input class="task-check"
+                    type="checkbox"
                     data-complete="${escapeHTML(task.id)}"
                     ${task.completed ? "checked" : ""}
                     aria-label="Complete task">
 
                 <div class="task-info">
-                    <div class="task-title">${escapeHTML(task.title)}</div>
+
+                    <div class="task-title">
+                        ${escapeHTML(task.title)}
+                    </div>
+
                     <div class="task-meta">
+
                         <span>${escapeHTML(formatDue(task))}</span>
+
                         <span class="pill priority-${task.priority}">
                             ${task.priority.toUpperCase()}
                         </span>
+
                         <span class="pill category-pill">
                             ${escapeHTML(task.category)}
                         </span>
+
                         ${task.recurrence !== "none"
                             ? `<span>↻ ${escapeHTML(task.recurrence)}</span>`
                             : ""}
+
                         ${overdueHTML}
+
                     </div>
+
                     ${subtasksHTML}
+
                 </div>
+
             </div>
 
             <div class="task-actions">
                 <button data-edit="${escapeHTML(task.id)}">Edit</button>
                 <button data-delete="${escapeHTML(task.id)}">Delete</button>
             </div>
+
         </article>
     `;
 }
 
 function renderTaskContainer(container, items) {
     if (!items.length) {
-        container.innerHTML = `<div class="empty-state">No tasks found. Add a task to get started!</div>`;
+        container.innerHTML = `
+            <div class="empty-state">
+                No tasks found. Add a task to get started!
+            </div>
+        `;
         return;
     }
 
@@ -469,16 +535,22 @@ function renderTasks() {
 
         const matchesTab =
             currentFilter === "all" ||
-            (currentFilter === "today" && task.dueDate === dateKey(new Date())) ||
+            (currentFilter === "today" &&
+                task.dueDate === dateKey(new Date())) ||
             (currentFilter === "pending" && !task.completed) ||
             (currentFilter === "completed" && task.completed);
 
-        return matchesSearch && matchesCategory &&
-            matchesPriority && matchesStatus && matchesTab;
+        return matchesSearch &&
+            matchesCategory &&
+            matchesPriority &&
+            matchesStatus &&
+            matchesTab;
     });
 
     filtered.sort((a, b) => {
-        if (a.completed !== b.completed) return a.completed ? 1 : -1;
+        if (a.completed !== b.completed) {
+            return a.completed ? 1 : -1;
+        }
 
         const da = dueDateTime(a);
         const db = dueDateTime(b);
@@ -515,7 +587,6 @@ document.querySelectorAll(".filter-btn").forEach(button => {
 
 /* ---------- TASK ACTIONS ---------- */
 
-
 function createNextRecurringTask(task) {
     if (
         !task.dueDate ||
@@ -529,8 +600,10 @@ function createNextRecurringTask(task) {
 
     if (task.recurrence === "daily") {
         nextDate = addDays(task.dueDate, 1);
+
     } else if (task.recurrence === "weekly") {
         nextDate = addDays(task.dueDate, 7);
+
     } else if (task.recurrence === "monthly") {
         nextDate = addMonths(task.dueDate, 1);
     }
@@ -546,6 +619,7 @@ function createNextRecurringTask(task) {
         completed: false,
         reminded: false,
         recurrenceGenerated: false,
+
         subtasks: task.subtasks.map(item => ({
             ...item,
             id: Date.now() + Math.random(),
@@ -558,18 +632,29 @@ function createNextRecurringTask(task) {
     return nextTask;
 }
 
-
 function toggleTask(id) {
-    const task = tasks.find(item => String(item.id) === String(id));
+    const task = tasks.find(
+        item => String(item.id) === String(id)
+    );
+
     if (!task) return;
 
-    const previousTasks = [...tasks];
+    const previousTasks = tasks.map(item => ({
+        ...item,
+        subtasks: item.subtasks.map(subtask => ({ ...subtask }))
+    }));
+
     task.completed = !task.completed;
 
     if (!task.completed) {
         task.reminded = false;
+        delete task.completedAt;
+
     } else {
+        task.completedAt = new Date().toISOString();
+
         const nextTask = createNextRecurringTask(task);
+
         if (nextTask) {
             tasks.push(nextTask);
             showToast("Next recurring task scheduled.");
@@ -587,14 +672,18 @@ function toggleTask(id) {
 function deleteTask(id) {
     const previousTasks = [...tasks];
 
-    tasks = tasks.filter(task => String(task.id) !== String(id));
+    tasks = tasks.filter(
+        task => String(task.id) !== String(id)
+    );
 
     if (!saveTasks()) {
         tasks = previousTasks;
         return;
     }
 
-    if ($("editingId").value === String(id)) closeTaskForm();
+    if ($("editingId").value === String(id)) {
+        closeTaskForm();
+    }
 
     showToast("Task deleted.");
     renderAll();
@@ -607,9 +696,10 @@ document.addEventListener("click", event => {
     const deleteButton = event.target.closest("[data-delete]");
 
     if (editButton) {
-        const task = tasks.find(item =>
-            String(item.id) === editButton.dataset.edit
+        const task = tasks.find(
+            item => String(item.id) === editButton.dataset.edit
         );
+
         if (task) openTaskForm(task);
     }
 
@@ -631,12 +721,12 @@ document.addEventListener("change", event => {
     const itemId = event.target.dataset.item;
 
     if (subtaskId !== undefined && itemId !== undefined) {
-        const task = tasks.find(item =>
-            String(item.id) === String(subtaskId)
+        const task = tasks.find(
+            item => String(item.id) === String(subtaskId)
         );
 
-        const subtask = task?.subtasks.find(item =>
-            String(item.id) === String(itemId)
+        const subtask = task?.subtasks.find(
+            item => String(item.id) === String(itemId)
         );
 
         if (!subtask) return;
@@ -657,13 +747,19 @@ document.addEventListener("change", event => {
 
 function renderDashboard() {
     const today = dateKey(new Date());
+
     const total = tasks.length;
     const completed = tasks.filter(task => task.completed).length;
     const pending = total - completed;
     const overdue = tasks.filter(isOverdue).length;
 
-    const todayTasks = tasks.filter(task => task.dueDate === today);
-    const todayCompleted = todayTasks.filter(task => task.completed).length;
+    const todayTasks = tasks.filter(
+        task => task.dueDate === today
+    );
+
+    const todayCompleted = todayTasks.filter(
+        task => task.completed
+    ).length;
 
     const percent = todayTasks.length
         ? Math.round(todayCompleted / todayTasks.length * 100)
@@ -676,25 +772,33 @@ function renderDashboard() {
 
     $("progressPercent").textContent = percent + "%";
     $("progressBar").style.width = percent + "%";
-    $("progressCompleted").textContent = `${todayCompleted} completed`;
+
+    $("progressCompleted").textContent =
+        `${todayCompleted} completed`;
+
     $("progressRemaining").textContent =
         `${todayTasks.length - todayCompleted} remaining`;
 
-    $("highCount").textContent =
-        tasks.filter(task => !task.completed && task.priority === "high").length;
+    $("highCount").textContent = tasks.filter(
+        task => !task.completed && task.priority === "high"
+    ).length;
 
     $("todayCount").textContent = todayTasks.length;
 
     $("upcomingCount").textContent = tasks.filter(task =>
-        !task.completed && task.dueDate && task.dueDate > today
+        !task.completed &&
+        task.dueDate &&
+        task.dueDate > today
     ).length;
 
     const visibleToday = [...todayTasks].sort((a, b) => {
         const da = dueDateTime(a);
         const db = dueDateTime(b);
+
         if (!da && !db) return 0;
         if (!da) return 1;
         if (!db) return -1;
+
         return da - db;
     });
 
@@ -717,8 +821,9 @@ function renderCalendar() {
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const today = dateKey(new Date());
 
-    let html = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-        .map(day => `<div class="calendar-weekday">${day}</div>`)
+    let html = [
+        "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"
+    ].map(day => `<div class="calendar-weekday">${day}</div>`)
         .join("");
 
     const previousMonthDays = new Date(year, month, 0).getDate();
@@ -730,18 +835,31 @@ function renderCalendar() {
 
         if (i < firstDay) {
             dayNumber = previousMonthDays - firstDay + i + 1;
-            date = dateKey(new Date(year, month - 1, dayNumber));
+
+            date = dateKey(
+                new Date(year, month - 1, dayNumber)
+            );
+
             muted = true;
+
         } else if (i >= firstDay + daysInMonth) {
             dayNumber = i - firstDay - daysInMonth + 1;
-            date = dateKey(new Date(year, month + 1, dayNumber));
+
+            date = dateKey(
+                new Date(year, month + 1, dayNumber)
+            );
+
             muted = true;
+
         } else {
             dayNumber = i - firstDay + 1;
             date = dateKey(new Date(year, month, dayNumber));
         }
 
-        const dayTasks = tasks.filter(task => task.dueDate === date);
+        const dayTasks = tasks.filter(
+            task => task.dueDate === date
+        );
+
         const classes = [
             "calendar-day",
             muted ? "muted-day" : "",
@@ -751,15 +869,21 @@ function renderCalendar() {
 
         html += `
             <button class="${classes}" data-calendar-date="${date}">
+
                 <span class="day-number">${dayNumber}</span>
+
                 ${dayTasks.length ? `
                     <div class="day-dots">
                         ${dayTasks.slice(0, 4).map(() =>
                             `<span class="day-dot"></span>`
                         ).join("")}
                     </div>
-                    <div class="day-count">${dayTasks.length} task${dayTasks.length > 1 ? "s" : ""}</div>
+
+                    <div class="day-count">
+                        ${dayTasks.length} task${dayTasks.length > 1 ? "s" : ""}
+                    </div>
                 ` : ""}
+
             </button>
         `;
     }
@@ -792,10 +916,12 @@ $("todayMonth").addEventListener("click", () => {
 
 $("calendarGrid").addEventListener("click", event => {
     const day = event.target.closest("[data-calendar-date]");
+
     if (!day) return;
 
     selectedDate = day.dataset.calendarDate;
     calendarDate = parseDate(selectedDate);
+
     renderCalendar();
 });
 
@@ -813,21 +939,26 @@ function askNotificationPermission() {
     }
 
     if (Notification.permission === "default") {
-        Notification.requestPermission().then(permission => {
-            showToast(
-                permission === "granted"
-                    ? "Notifications enabled."
-                    : "Notifications not enabled."
-            );
-        }).catch(console.error);
+        Notification.requestPermission()
+            .then(permission => {
+                showToast(
+                    permission === "granted"
+                        ? "Notifications enabled."
+                        : "Notifications not enabled."
+                );
+            })
+            .catch(console.error);
+
     } else if (Notification.permission === "denied") {
         showToast("Allow notifications in your browser settings.");
     }
 }
 
 function checkReminders() {
-    if (!("Notification" in window) ||
-        Notification.permission !== "granted") return;
+    if (
+        !("Notification" in window) ||
+        Notification.permission !== "granted"
+    ) return;
 
     const now = new Date();
     let changed = false;
@@ -851,6 +982,7 @@ function checkReminders() {
 
                 task.reminded = true;
                 changed = true;
+
             } catch (error) {
                 console.error("Notification failed:", error);
             }
@@ -876,8 +1008,10 @@ function updateTimerDisplay() {
 
 function stopTimer() {
     clearInterval(timerInterval);
+
     timerInterval = null;
     timerRunning = false;
+
     $("startTimer").textContent = "Start";
 }
 
@@ -889,11 +1023,13 @@ function startTimer() {
     }
 
     timerRunning = true;
+
     $("startTimer").textContent = "Pause";
     $("timerStatus").textContent = `${timerMode} in progress...`;
 
     timerInterval = setInterval(() => {
         timerSeconds--;
+
         updateTimerDisplay();
 
         if (timerSeconds <= 0) {
@@ -901,14 +1037,22 @@ function startTimer() {
 
             if (timerMode === "Focus") {
                 focusSessions++;
-                localStorage.setItem("focusSessions", focusSessions);
+
+                localStorage.setItem(
+                    "focusSessions",
+                    focusSessions
+                );
             }
 
             updateTimerDisplay();
-            $("timerStatus").textContent = `${timerMode} completed!`;
 
-            if ("Notification" in window &&
-                Notification.permission === "granted") {
+            $("timerStatus").textContent =
+                `${timerMode} completed!`;
+
+            if (
+                "Notification" in window &&
+                Notification.permission === "granted"
+            ) {
                 new Notification("Focus timer", {
                     body: `${timerMode} session completed!`
                 });
@@ -923,9 +1067,14 @@ $("startTimer").addEventListener("click", startTimer);
 
 $("resetTimer").addEventListener("click", () => {
     stopTimer();
-    timerSeconds = timerMode === "Focus" ? 25 * 60 :
-        timerMode === "Short break" ? 5 * 60 : 15 * 60;
+
+    timerSeconds =
+        timerMode === "Focus" ? 25 * 60 :
+        timerMode === "Short break" ? 5 * 60 :
+        15 * 60;
+
     $("timerStatus").textContent = "Timer reset.";
+
     updateTimerDisplay();
 });
 
@@ -951,9 +1100,16 @@ document.querySelectorAll(".preset-btn").forEach(button => {
 
 function renderAnalytics() {
     const total = tasks.length;
-    const completed = tasks.filter(task => task.completed).length;
+
+    const completed = tasks.filter(
+        task => task.completed
+    ).length;
+
     const pending = total - completed;
-    const rate = total ? Math.round(completed / total * 100) : 0;
+
+    const rate = total
+        ? Math.round(completed / total * 100)
+        : 0;
 
     $("analyticsRate").textContent = rate + "%";
     $("analyticsCompleted").textContent = completed;
@@ -964,28 +1120,36 @@ function renderAnalytics() {
 
     $("completedBar").style.width = rate + "%";
     $("pendingBar").style.width = pendingRate + "%";
+
     $("completedBarText").textContent = rate + "%";
     $("pendingBarText").textContent = pendingRate + "%";
 
-    const categories = [...new Set(tasks.map(task => task.category))];
+    const categories = [
+        ...new Set(tasks.map(task => task.category))
+    ];
 
     $("categoryAnalytics").innerHTML = categories.length
         ? categories.map(category => {
-            const count = tasks.filter(task =>
-                task.category === category
+            const count = tasks.filter(
+                task => task.category === category
             ).length;
 
-            const percent = total ? Math.round(count / total * 100) : 0;
+            const percent = total
+                ? Math.round(count / total * 100)
+                : 0;
 
             return `
                 <div class="category-stat">
+
                     <div class="category-stat-head">
                         <span>${escapeHTML(category)}</span>
                         <strong>${count}</strong>
                     </div>
+
                     <div class="category-track">
                         <span style="width:${percent}%"></span>
                     </div>
+
                 </div>
             `;
         }).join("")
@@ -995,170 +1159,71 @@ function renderAnalytics() {
 
     for (let i = 6; i >= 0; i--) {
         const date = new Date();
+
         date.setDate(date.getDate() - i);
 
         const key = dateKey(date);
+
         const count = tasks.filter(task =>
-            task.completed && task.completedAt &&
+            task.completed &&
+            task.completedAt &&
             dateKey(new Date(task.completedAt)) === key
         ).length;
 
         lastSevenDays.push({
-            label: date.toLocaleDateString("en-IN", { weekday: "short" }),
+            label: date.toLocaleDateString("en-IN", {
+                weekday: "short"
+            }),
             count
         });
     }
 
-    const max = Math.max(1, ...lastSevenDays.map(day => day.count));
+    const max = Math.max(
+        1,
+        ...lastSevenDays.map(day => day.count)
+    );
 
-    $("weeklyAnalytics").innerHTML = lastSevenDays.map(day => `
-        <div class="weekly-column">
-            <strong>${day.count}</strong>
-            <div class="weekly-bar-wrap">
-                <div class="weekly-bar" style="height:${Math.max(3, day.count / max * 100)}px"></div>
+    $("weeklyAnalytics").innerHTML =
+        lastSevenDays.map(day => `
+            <div class="weekly-column">
+
+                <strong>${day.count}</strong>
+
+                <div class="weekly-bar-wrap">
+                    <div class="weekly-bar"
+                        style="height:${Math.max(3, day.count / max * 100)}px">
+                    </div>
+                </div>
+
+                <small>${day.label}</small>
+
             </div>
-            <small>${day.label}</small>
-        </div>
-    `).join("");
+        `).join("");
 }
-
-/* Store completion timestamps for accurate weekly analytics. */
-const originalToggleTask = toggleTask;
-toggleTask = function(id) {
-    const task = tasks.find(item => String(item.id) === String(id));
-    if (!task) return;
-
-    const wasCompleted = task.completed;
-    const oldCompletedAt = task.completedAt;
-
-    originalToggleTask(id);
-
-    const updated = tasks.find(item => String(item.id) === String(id));
-
-    if (updated && !wasCompleted && updated.completed) {
-        updated.completedAt = new Date().toISOString();
-        saveTasks();
-    } else if (updated && wasCompleted) {
-        delete updated.completedAt;
-        saveTasks();
-    }
-
-    renderAll();
-};
 
 /* ---------- DARK MODE ---------- */
 
 function applyTheme() {
     const dark = localStorage.getItem("theme") === "dark";
+
     document.body.classList.toggle("dark", dark);
 }
 
 function toggleTheme() {
     const isDark = !document.body.classList.contains("dark");
-    localStorage.setItem("theme", isDark ? "dark" : "light");
+
+    localStorage.setItem(
+        "theme",
+        isDark ? "dark" : "light"
+    );
+
     applyTheme();
 }
 
 $("themeBtn").addEventListener("click", toggleTheme);
 $("headerThemeBtn").addEventListener("click", toggleTheme);
+
 applyTheme();
-
-/* ---------- BACKUP AND RESTORE ---------- */
-
-function backupTasks() {
-    const backup = {
-        app: "Daily Task Planner",
-        version: 5,
-        exportedAt: new Date().toISOString(),
-        tasks,
-        focusSessions
-    };
-
-    const blob = new Blob(
-        [JSON.stringify(backup, null, 2)],
-        { type: "application/json" }
-    );
-
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = `daily-task-backup-${dateKey(new Date())}.json`;
-
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-
-    URL.revokeObjectURL(url);
-    showToast("Backup downloaded.");
-}
-
-$("backupBtn").addEventListener("click", backupTasks);
-
-$("restoreFile").addEventListener("change", async event => {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    try {
-        const content = JSON.parse(await file.text());
-
-        const restoredTasks = Array.isArray(content)
-            ? content
-            : content.tasks;
-
-        if (!Array.isArray(restoredTasks) ||
-            !restoredTasks.every(task =>
-                task && typeof task === "object" &&
-                typeof task.title === "string"
-            )) {
-            throw new Error("Invalid backup format.");
-        }
-
-        if (!confirm(
-            "Restore this backup? Your current task list will be replaced."
-        )) return;
-
-        const oldTasks = tasks;
-        tasks = restoredTasks.map(normalizeTask);
-
-        if (!saveTasks()) {
-            tasks = oldTasks;
-            return;
-        }
-
-        if (content && !Array.isArray(content) &&
-            Number.isFinite(Number(content.focusSessions))) {
-            focusSessions = Math.max(0, Number(content.focusSessions));
-            localStorage.setItem("focusSessions", focusSessions);
-        }
-
-        renderAll();
-        showToast("Backup restored successfully.");
-
-    } catch (error) {
-        console.error(error);
-        showToast("Invalid backup file. Please select a valid JSON backup.");
-    } finally {
-        event.target.value = "";
-    }
-});
-
-$("backupBtn").addEventListener("contextmenu", event => {
-    event.preventDefault();
-    $("restoreFile").click();
-});
-
-// Click the backup button normally to download.
-// Use the browser's file picker through this separate restore shortcut.
-const backupButton = $("backupBtn");
-backupButton.title = "Click to download backup. Use the restore option below to restore.";
-
-const restoreButton = document.createElement("button");
-restoreButton.type = "button";
-restoreButton.className = "nav-link";
-restoreButton.innerHTML = '↥ <span>Restore backup</span>';
-restoreButton.addEventListener("click", () => $("restoreFile").click());
-backupButton.parentElement.insertBefore(restoreButton, $("sidebar-note"));
 
 /* ---------- RENDER EVERYTHING ---------- */
 
@@ -1178,6 +1243,7 @@ function initializeApp() {
     renderAll();
 
     const startingSection = location.hash.replace("#", "");
+
     showSection(startingSection || "dashboard");
 
     checkReminders();

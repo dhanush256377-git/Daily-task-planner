@@ -451,4 +451,65 @@ button, input, select, textarea { font: inherit; }
         animation-duration: .01ms !important;
         transition-duration: .01ms !important;
     }
+
+/* ---------- TASKFLOW RESPONSIVE UI IMPROVEMENTS ---------- */
+
+/* Better desktop content width */
+@media (min-width: 1400px) {
+    .main-content {
+        margin-left: 245px;
+        padding-left: 55px;
+        padding-right: 55px;
+        margin-right: auto;
+    }
+}
+
+/* Better mobile navigation */
+@media (max-width: 560px) {
+    .side-nav {
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    .side-nav .nav-link {
+        flex: 1;
+        min-width: 0;
+        justify-content: center;
+    }
+
+    .main-content {
+        width: 100%;
+    }
+
+    .topbar-actions {
+        gap: 7px;
+    }
+
+    .task-toolbar {
+        gap: 7px;
+    }
+}
+
+/* Better button interaction */
+button {
+    transition: background-color .2s ease,
+                color .2s ease,
+                border-color .2s ease,
+                transform .2s ease;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+/* Prevent horizontal overflow */
+html,
+body {
+    overflow-x: hidden;
+}
+
 }
